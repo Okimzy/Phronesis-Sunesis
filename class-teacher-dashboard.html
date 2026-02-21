@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Class Teacher Dashboard - Phronesis Secondary School</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <!-- Ionicons -->
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+    <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        royal: {
+                            DEFAULT: '#1E3A8A', // Royal Blue
+                            light: '#2563EB',
+                            dark: '#1E3A8A',
+                        },
+                        gold: {
+                            DEFAULT: '#D4AF37', // Gold
+                            light: '#FCD34D',
+                            dark: '#B45309',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Outfit', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 40px -10px rgba(0,0,0,0.08)',
+                        'glow-blue': '0 0 20px rgba(30, 58, 138, 0.3)',
+                        'glow-gold': '0 0 20px rgba(212, 175, 55, 0.3)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F8FAFC;
+            font-family: 'Inter', 'Outfit', sans-serif;
+        }
+
+        .brand-name {
+            font-size: 13px;
+            font-weight: 800;
+            color: #1E3A8A;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            line-height: 1.1;
+        }
+
+        .brand-sub {
+            font-size: 11px;
+            font-weight: 500;
+            color: #C9A227;
+            letter-spacing: 0.02em;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .nav-link.active-nav ion-icon,
+        .nav-link.active-nav span {
+            color: #1E3A8A;
+        }
+
+        /* Notification Panel */
+        #notifPanel {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 88%;
+            max-width: 340px;
+            background: #fff;
+            z-index: 100;
+            transform: translateX(100%);
+            transition: transform 300ms ease-in-out;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -8px 0 40px rgba(0, 0, 0, 0.12);
+            border-radius: 20px 0 0 20px;
+            overflow: hidden;
+        }
+
+        #notifPanel.open {
+            transform: translateX(0);
+        }
+
+        #notifBackdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 99;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 300ms ease-in-out;
+        }
+
+        #notifBackdrop.open {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* Subject Results Fade */
+        #classResultsTable {
+            transition: opacity 300ms ease;
+        }
+
+        #classResultsTable.fading {
+            opacity: 0;
+        }
+
+        /* Student Detail Modal */
+        .student-detail-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 90;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .student-detail-modal.open {
+            display: flex;
+        }
+
+        .student-detail-sheet {
+            background: #fff;
+            width: 100%;
+            max-width: 420px;
+            border-radius: 24px 24px 0 0;
+            padding: 28px 24px 40px;
+            max-height: 85vh;
+            overflow-y: auto;
+            animation: slideUp 280ms ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(60px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body class="font-sans text-slate-800 antialiased bg-slate-50">
+
+    <!-- Mobile Container -->
+    <div class="max-w-[420px] mx-auto min-h-screen bg-white relative shadow-2xl overflow-hidden pb-24">
+
+        <!-- 1️⃣ Top Header -->
+        <header class="flex justify-between items-center p-6 pt-8 bg-white sticky top-0 z-20">
+            <div class="flex items-center gap-2">
+                <div class="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0">
+                    <img src="logo.png" alt="Phronesis Logo" class="w-full h-full object-contain">
+                </div>
+                <div>
+                    <h1 class="brand-name">Phronesis</h1>
+                    <p class="brand-sub">Secondary School</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="relative cursor-pointer" id="notifBell">
+                    <ion-icon name="notifications-outline" class="text-2xl text-slate-600"></ion-icon>
+                    <span
+                        class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
+                </div>
+                <!-- Profile Icon (Professional SVG Silhouette) -->
+                <div
+                    class="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#64748b"
+                        stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                        <circle cx="12" cy="7" r="4" />
+                    </svg>
+                </div>
+            </div>
+        </header>
+
+        <!-- Role Switcher -->
+        <div class="px-6 mb-4">
+            <div class="relative inline-block text-left w-full">
+                <button id="roleSwitchBtn"
+                    class="flex items-center justify-between w-full px-4 py-2.5 bg-slate-50 border border-slate-100 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-all duration-200">
+                    <span class="flex items-center gap-2">
+                        <ion-icon name="people-outline" class="text-royal text-lg"></ion-icon>
+                        Class Teacher Mode
+                    </span>
+                    <ion-icon name="chevron-down-outline" class="text-slate-400"></ion-icon>
+                </button>
+                <!-- Dropdown -->
+                <div id="roleDropdown"
+                    class="hidden absolute left-0 right-0 mt-2 w-full origin-top-right bg-white divide-y divide-slate-100 rounded-2xl shadow-xl ring-1 ring-black ring-opacity-5 focus:outline-none z-30 transform transition-all duration-200 opacity-0 scale-95">
+                    <div class="p-1">
+                        <a href="teacher-dashboard.html"
+                            class="group flex items-center gap-3 w-full px-3 py-3 text-sm text-slate-600 hover:bg-slate-50 rounded-xl transition-colors">
+                            <div
+                                class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 group-hover:text-royal group-hover:bg-white shadow-none group-hover:shadow-sm transition-all">
+                                <ion-icon name="person-outline"></ion-icon>
+                            </div>
+                            <div class="flex flex-col text-left">
+                                <span class="font-semibold group-hover:text-royal">Subject Teacher</span>
+                                <span class="text-[10px] text-slate-400">Manage your subjects</span>
+                            </div>
+                        </a>
+                        <a href="#"
+                            class="group flex items-center gap-3 w-full px-3 py-3 text-sm text-royal bg-blue-50 rounded-xl">
+                            <div
+                                class="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-royal shadow-sm">
+                                <ion-icon name="people-outline"></ion-icon>
+                            </div>
+                            <div class="flex flex-col text-left">
+                                <span class="font-bold">Class Teacher</span>
+                                <span class="text-[10px] text-slate-500">Manage your class</span>
+                            </div>
+                            <ion-icon name="checkmark-circle" class="ml-auto text-xl text-royal"></ion-icon>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ✅ Home Section -->
+        <div id="home-section" class="nav-section block">
+            <!-- 2️⃣ Welcome Section -->
+            <section class="px-6 mb-6">
+                <h2 class="text-3xl font-bold text-slate-800 mb-1">Class <span class="text-royal">JSS 1A</span></h2>
+                <p class="text-slate-400 text-sm font-medium">Your class overview.</p>
+            </section>
+
+            <!-- 3️⃣ Gradient Stat Cards (Class Teacher Variants) -->
+            <section class="px-6 mb-6">
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- Card 1: Total Students (Interactive) -->
+                    <div class="relative overflow-hidden p-5 rounded-2xl bg-gradient-to-br from-blue-900 to-royal shadow-glow-blue group hover:-translate-y-1 transition-transform duration-300 cursor-pointer nav-link"
+                        data-target="class-students-section">
+                        <div
+                            class="absolute top-0 right-0 -mt-2 -mr-2 w-16 h-16 bg-white opacity-10 rounded-full blur-xl">
+                        </div>
+                        <div class="relative z-10">
+                            <div
+                                class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center mb-3 backdrop-blur-sm">
+                                <ion-icon name="people" class="text-white text-lg"></ion-icon>
+                            </div>
+                            <h3 class="text-white text-3xl font-bold">42</h3>
+                            <p class="text-blue-200 text-[10px] font-semibold uppercase tracking-wider mt-1">Students in
+                                JSS 1A</p>
+                            <p class="text-white/60 text-[9px] mt-1">Tap to view class list →</p>
+                        </div>
+                    </div>
+
+                    <!-- Card 2: Attendance Rate -->
+                    <div
+                        class="relative overflow-hidden p-5 rounded-2xl bg-gradient-to-br from-yellow-500 to-yellow-600 shadow-glow-gold group hover:-translate-y-1 transition-transform duration-300">
+                        <div
+                            class="absolute top-0 right-0 -mt-2 -mr-2 w-16 h-16 bg-white opacity-10 rounded-full blur-xl">
+                        </div>
+                        <div class="relative z-10">
+                            <div
+                                class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center mb-3 backdrop-blur-sm">
+                                <ion-icon name="trending-up-outline" class="text-white text-lg"></ion-icon>
+                            </div>
+                            <h3 class="text-white text-3xl font-bold">92%</h3>
+                            <p class="text-yellow-100 text-[10px] font-semibold uppercase tracking-wider mt-1">Weekly
+                                Attendance</p>
+                            <div class="w-full h-1 bg-black/10 rounded-full overflow-hidden mt-3">
+                                <div class="h-full bg-white w-[92%]"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4️⃣ Secondary Cards -->
+            <section class="px-6 space-y-4 mb-6">
+
+                <!-- Result Verification -->
+                <div class="bg-white p-5 rounded-2xl shadow-soft border border-slate-50 flex items-center justify-between hover:shadow-lg transition-all duration-300 cursor-pointer nav-link"
+                    data-target="results-section">
+                    <div class="flex items-center gap-4">
+                        <div class="relative">
+                            <div
+                                class="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-royal text-xl">
+                                <ion-icon name="checkmark-done-outline"></ion-icon>
+                            </div>
+                            <span
+                                class="absolute -top-1 -right-1 w-4 h-4 bg-royal text-white text-[8px] font-bold rounded-full flex items-center justify-center border-2 border-white">6</span>
+                        </div>
+                        <div>
+                            <h4 class="text-slate-800 font-bold text-sm">Verify Results</h4>
+                            <p class="text-xs text-slate-400 mt-0.5">Awaiting Approval</p>
+                        </div>
+                    </div>
+                    <button
+                        class="w-8 h-8 rounded-full bg-slate-50 text-slate-400 group-hover:bg-royal group-hover:text-white flex items-center justify-center transition-colors">
+                        <ion-icon name="arrow-forward-outline"></ion-icon>
+                    </button>
+                </div>
+
+                <!-- Low Performance Students -->
+                <div class="bg-white p-5 rounded-2xl shadow-soft border border-slate-50 flex items-center justify-between hover:shadow-lg transition-all duration-300 cursor-pointer nav-link"
+                    data-target="performance-section">
+                    <div class="flex items-center gap-4">
+                        <div class="relative">
+                            <div
+                                class="w-12 h-12 rounded-xl bg-red-50 flex items-center justify-center text-red-500 text-xl">
+                                <ion-icon name="warning-outline"></ion-icon>
+                            </div>
+                            <span
+                                class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[8px] font-bold rounded-full flex items-center justify-center border-2 border-white">5</span>
+                        </div>
+                        <div>
+                            <h4 class="text-slate-800 font-bold text-sm">Low Performance</h4>
+                            <p class="text-xs text-slate-400 mt-0.5">Below 50% Average</p>
+                        </div>
+                    </div>
+                    <button
+                        class="w-8 h-8 rounded-full bg-slate-50 text-slate-400 group-hover:bg-royal group-hover:text-white flex items-center justify-center transition-colors">
+                        <ion-icon name="arrow-forward-outline"></ion-icon>
+                    </button>
+                </div>
+
+            </section>
+
+            <!-- 5️⃣ Quick Action Buttons -->
+            <section class="px-6 space-y-4 pb-24">
+                <div class="bg-white p-6 rounded-3xl shadow-soft border border-slate-50">
+                    <h3 class="text-sm font-bold text-slate-800 mb-4">Quick Actions</h3>
+                    <div class="flex gap-4">
+                        <button
+                            class="flex-1 bg-royal text-white rounded-2xl p-4 shadow-lg shadow-blue-200 hover:scale-[1.02] transition-transform duration-200 flex flex-col items-center justify-center gap-2 nav-link"
+                            data-target="class-section">
+                            <ion-icon name="calendar-outline" class="text-2xl"></ion-icon>
+                            <span class="text-xs font-bold">Take Attendance</span>
+                        </button>
+                        <button
+                            class="flex-1 bg-gradient-to-r from-yellow-500 to-yellow-600 text-white rounded-2xl p-4 shadow-lg shadow-yellow-200 hover:scale-[1.02] transition-transform duration-200 flex flex-col items-center justify-center gap-2 nav-link"
+                            data-target="results-section">
+                            <ion-icon name="clipboard-outline" class="text-2xl"></ion-icon>
+                            <span class="text-xs font-bold">Verify Results</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ✅ Class Attendance Section -->
+        <div id="class-section" class="nav-section hidden">
+            <!-- Header -->
+            <div
+                class="px-6 py-6 pb-2 mb-2 flex justify-between items-center bg-white sticky top-0 z-10 border-b border-slate-50 shadow-sm">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800">Class Attendance</h2>
+                    <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Take daily register</p>
+                </div>
+            </div>
+
+            <!-- Filters & Actions -->
+            <div class="px-6 mb-4 flex flex-col gap-3">
+                <input type="date" value="2026-10-27"
+                    class="w-full bg-white border border-slate-200 text-slate-600 text-sm rounded-xl px-4 py-2 outline-none focus:border-royal font-bold shadow-sm">
+
+                <div class="flex justify-between items-center gap-2">
+                    <button id="markAllPresentBtn"
+                        class="flex-1 bg-white border border-slate-200 text-slate-600 text-xs font-bold rounded-xl px-3 py-2.5 hover:bg-slate-50 transition-colors shadow-sm active:scale-95 transition-transform truncate">
+                        Mark All Present
+                    </button>
+                    <button id="saveAttendanceBtn"
+                        class="flex-1 bg-royal text-white text-xs font-bold rounded-xl px-3 py-2.5 hover:bg-blue-700 transition-colors shadow-md shadow-blue-200 active:scale-95 transition-transform flex items-center justify-center gap-1">
+                        <ion-icon name="save-outline" class="text-sm"></ion-icon> Save Register
+                    </button>
+                </div>
+            </div>
+
+            <!-- Toast Notification (Hidden by default) -->
+            <div id="attendanceToast"
+                class="fixed top-4 left-1/2 transform -translate-x-1/2 bg-green-500 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-lg flex items-center gap-2 z-50 opacity-0 pointer-events-none transition-opacity duration-300">
+                <ion-icon name="checkmark-circle"></ion-icon>
+                <span>Attendance saved successfully.</span>
+            </div>
+
+            <!-- Table Container -->
+            <section class="px-6 mb-6">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-50 overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr
+                                class="bg-slate-50/50 border-b border-slate-100 text-[10px] uppercase font-bold text-slate-400">
+                                <th class="p-3">Student Name</th>
+                                <th class="p-3 text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-sm font-medium text-slate-700" id="attendanceTableBody">
+                            <!-- Student 1 -->
+                            <tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
+                                <td class="p-3">
+                                    <div class="flex items-center gap-2">
+                                        <div
+                                            class="w-8 h-8 rounded-full bg-slate-100 overflow-hidden flex-shrink-0 border border-slate-200">
+                                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Ade" alt=""
+                                                class="w-full h-full object-cover">
+                                        </div>
+                                        <div>
+                                            <p class="text-slate-800 font-bold text-sm leading-tight">Adekunle Tobi</p>
+                                            <p class="text-[10px] text-slate-400">ID: JSS1-001</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="p-3">
+                                    <div class="flex items-center justify-center gap-4">
+                                        <label class="flex flex-col items-center gap-1 cursor-pointer group">
+                                            <input type="radio" name="att_1" value="present" class="peer sr-only">
+                                            <div
+                                                class="w-5 h-5 rounded-full border-2 border-slate-300 peer-checked:border-green-500 peer-checked:bg-green-500 flex items-center justify-center transition-colors group-hover:border-green-400">
+                                                <ion-icon name="checkmark-outline"
+                                                    class="text-white text-xs opacity-0 peer-checked:opacity-100"></ion-icon>
+                                            </div>
+                                            <span
+                                                class="text-[8px] font-bold text-slate-400 peer-checked:text-green-600">P</span>
+                                        </label>
+                                        <label class="flex flex-col items-center gap-1 cursor-pointer group">
+                                            <input type="radio" name="att_1" value="absent" class="peer sr-only">
+                                            <div
+                                                class="w-5 h-5 rounded-full border-2 border-slate-300 peer-checked:border-red-500 peer-checked:bg-red-500 flex items-center justify-center transition-colors group-hover:border-red-400">
+                                                <ion-icon name="close-outline"
+                                                    class="text-white text-xs opacity-0 peer-checked:opacity-100"></ion-icon>
+                                            </div>
+                                            <span
+                                                class="text-[8px] font-bold text-slate-400 peer-checked:text-red-600">A</span>
+                                        </label>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- Student 2 -->
+                            <tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
+                                <td class="p-3">
+                                    <div class="flex items-center gap-2">
+                                        <div
+                                            class="w-8 h-8 rounded-full bg-slate-100 overflow-hidden flex-shrink-0 border border-slate-200">
+                                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Ngozi" alt=""
+                                                class="w-full h-full object-cover">
+                                        </div>
+                                        <div>
+                                            <p class="text-slate-800 font-bold text-sm leading-tight">Ngozi Okafor</p>
+                                            <p class="text-[10px] text-slate-400">ID: JSS1-002</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="p-3">
+                                    <div class="flex items-center justify-center gap-4">
+                                        <label class="flex flex-col items-center gap-1 cursor-pointer group">
+                                            <input type="radio" name="att_2" value="present" class="peer sr-only">
+                                            <div
+                                                class="w-5 h-5 rounded-full border-2 border-slate-300 peer-checked:border-green-500 peer-checked:bg-green-500 flex items-center justify-center transition-colors group-hover:border-green-400">
+                                                <ion-icon name="checkmark-outline"
+                                                    class="text-white text-xs opacity-0 peer-checked:opacity-100"></ion-icon>
+                                            </div>
+                                            <span
+                                                class="text-[8px] font-bold text-slate-400 peer-checked:text-green-600">P</span>
+                                        </label>
+                                        <label class="flex flex-col items-center gap-1 cursor-pointer group">
+                                            <input type="radio" name="att_2" value="absent" class="peer sr-only">
+                                            <div
+                                                class="w-5 h-5 rounded-full border-2 border-slate-300 peer-checked:border-red-500 peer-checked:bg-red-500 flex items-center justify-center transition-colors group-hover:border-red-400">
+                                                <ion-icon name="close-outline"
+                                                    class="text-white text-xs opacity-0 peer-checked:opacity-100"></ion-icon>
+                                            </div>
+                                            <span
+                                                class="text-[8px] font-bold text-slate-400 peer-checked:text-red-600">A</span>
+                                        </label>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- Student 3 -->
+                            <tr class="hover:bg-slate-50 transition-colors">
+                                <td class="p-3">
+                                    <div class="flex items-center gap-2">
+                                        <div
+                                            class="w-8 h-8 rounded-full bg-slate-100 overflow-hidden flex-shrink-0 border border-slate-200">
+                                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Musa" alt=""
+                                                class="w-full h-full object-cover">
+                                        </div>
+                                        <div>
+                                            <p class="text-slate-800 font-bold text-sm leading-tight">Musa Ibrahim</p>
+                                            <p class="text-[10px] text-slate-400">ID: JSS1-003</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="p-3">
+                                    <div class="flex items-center justify-center gap-4">
+                                        <label class="flex flex-col items-center gap-1 cursor-pointer group">
+                                            <input type="radio" name="att_3" value="present" class="peer sr-only">
+                                            <div
+                                                class="w-5 h-5 rounded-full border-2 border-slate-300 peer-checked:border-green-500 peer-checked:bg-green-500 flex items-center justify-center transition-colors group-hover:border-green-400">
+                                                <ion-icon name="checkmark-outline"
+                                                    class="text-white text-xs opacity-0 peer-checked:opacity-100"></ion-icon>
+                                            </div>
+                                            <span
+                                                class="text-[8px] font-bold text-slate-400 peer-checked:text-green-600">P</span>
+                                        </label>
+                                        <label class="flex flex-col items-center gap-1 cursor-pointer group">
+                                            <input type="radio" name="att_3" value="absent" class="peer sr-only">
+                                            <div
+                                                class="w-5 h-5 rounded-full border-2 border-slate-300 peer-checked:border-red-500 peer-checked:bg-red-500 flex items-center justify-center transition-colors group-hover:border-red-400">
+                                                <ion-icon name="close-outline"
+                                                    class="text-white text-xs opacity-0 peer-checked:opacity-100"></ion-icon>
+                                            </div>
+                                            <span
+                                                class="text-[8px] font-bold text-slate-400 peer-checked:text-red-600">A</span>
+                                        </label>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="h-20"></div> <!-- spacing for bottom nav -->
+            </section>
+        </div>
+
+        <!-- ✅ Class Results Section -->
+        <div id="results-section" class="nav-section hidden">
+            <!-- Header -->
+            <div class="px-6 py-6 pb-4">
+                <h2 class="text-2xl font-bold text-slate-800">Class Results</h2>
+                <p class="text-sm text-slate-400 mt-1">JSS 1A • Filter by subject</p>
+            </div>
+
+            <!-- Subject Selector -->
+            <div class="px-6 mb-5">
+                <select id="classResultSubjectSelect"
+                    class="w-full bg-white border border-slate-200 text-slate-700 text-sm rounded-xl px-4 py-3 outline-none focus:border-royal focus:ring-2 focus:ring-blue-100 shadow-sm transition-all">
+                    <option value="Mathematics">Mathematics</option>
+                    <option value="Physics">Physics</option>
+                    <option value="English">English Language</option>
+                    <option value="Biology">Biology</option>
+                    <option value="Chemistry">Chemistry</option>
+                </select>
+            </div>
+
+            <!-- Results Table -->
+            <section class="px-6 mb-6">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden"
+                    id="classResultsTable">
+                    <div class="px-4 py-3 bg-royal">
+                        <p class="text-white text-xs font-bold uppercase tracking-wider" id="classResultsLabel">
+                            Mathematics Results</p>
+                    </div>
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr
+                                class="bg-slate-50 border-b border-slate-100 text-[10px] uppercase font-bold text-slate-400">
+                                <th class="p-3">Student Name</th>
+                                <th class="p-3 text-center">Score</th>
+                                <th class="p-3 text-center">Badge</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-sm text-slate-700" id="classResultsBody">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- ✅ Remarks Section -->
+        <div id="remarks-section" class="nav-section hidden">
+            <!-- Header -->
+            <div
+                class="px-6 py-6 pb-2 mb-2 flex justify-between items-center bg-white sticky top-0 z-10 border-b border-slate-50 shadow-sm">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800">Term Remarks</h2>
+                    <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Add student report
+                        comments</p>
+                </div>
+            </div>
+
+            <!-- Table Container -->
+            <section class="px-6 mb-6 mt-4">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-50 overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr
+                                class="bg-slate-50/50 border-b border-slate-100 text-[10px] uppercase font-bold text-slate-400">
+                                <th class="p-3">Student Name</th>
+                                <th class="p-3 text-center">Term</th>
+                                <th class="p-3 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-sm font-medium text-slate-700">
+                            <!-- Student 1 -->
+                            <tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
+                                <td class="p-3">
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-6 h-6 rounded-full bg-slate-100 overflow-hidden flex-shrink-0">
+                                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Ade" alt=""
+                                                class="w-full h-full object-cover">
+                                        </div>
+                                        <span class="truncate student-name">Adekunle Tobi</span>
+                                    </div>
+                                </td>
+                                <td class="p-3 text-xs text-slate-500 text-center">First Term</td>
+                                <td class="p-3 text-right">
+                                    <button
+                                        class="open-remark-modal px-3 py-1.5 bg-royal text-white rounded-lg text-xs font-bold hover:bg-blue-700 shadow-sm shadow-blue-200 transition-all flexitems-center gap-1 inline-flex">
+                                        <ion-icon name="create-outline"></ion-icon> Add
+                                    </button>
+                                </td>
+                            </tr>
+                            <!-- Student 2 -->
+                            <tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
+                                <td class="p-3">
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-6 h-6 rounded-full bg-slate-100 overflow-hidden flex-shrink-0">
+                                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Ngozi" alt=""
+                                                class="w-full h-full object-cover">
+                                        </div>
+                                        <span class="truncate student-name">Ngozi Okafor</span>
+                                    </div>
+                                </td>
+                                <td class="p-3 text-xs text-slate-500 text-center">First Term</td>
+                                <td class="p-3 text-right">
+                                    <button
+                                        class="open-remark-modal px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-xs font-bold hover:bg-slate-200 transition-all flexitems-center gap-1 inline-flex">
+                                        <ion-icon name="pencil-outline"></ion-icon> Edit
+                                    </button>
+                                </td>
+                            </tr>
+                            <!-- Student 3 -->
+                            <tr class="hover:bg-slate-50 transition-colors">
+                                <td class="p-3">
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-6 h-6 rounded-full bg-slate-100 overflow-hidden flex-shrink-0">
+                                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Musa" alt=""
+                                                class="w-full h-full object-cover">
+                                        </div>
+                                        <span class="truncate student-name">Musa Ibrahim</span>
+                                    </div>
+                                </td>
+                                <td class="p-3 text-xs text-slate-500 text-center">First Term</td>
+                                <td class="p-3 text-right">
+                                    <button
+                                        class="open-remark-modal px-3 py-1.5 bg-royal text-white rounded-lg text-xs font-bold hover:bg-blue-700 shadow-sm shadow-blue-200 transition-all flexitems-center gap-1 inline-flex">
+                                        <ion-icon name="create-outline"></ion-icon> Add
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- ✅ Remarks Modal Overlay -->
+        <div id="remarkModalOverlay"
+            class="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 opacity-0 pointer-events-none transition-opacity duration-300">
+        </div>
+
+        <!-- ✅ Remarks Modal -->
+        <div id="remarkModal"
+            class="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-sm bg-white rounded-3xl p-6 shadow-2xl z-50 opacity-0 pointer-events-none scale-95 transition-all duration-300">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-800">Add Remark</h3>
+                <button
+                    class="close-modal-btn w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-red-50 hover:text-red-500 transition-colors">
+                    <ion-icon name="close"></ion-icon>
+                </button>
+            </div>
+
+            <p class="text-sm font-bold text-royal mb-4" id="modalStudentName">Student Name</p>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Term</label>
+                    <select
+                        class="w-full bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-xl px-4 py-3 outline-none focus:border-royal focus:ring-2 focus:ring-royal/20 transition-all">
+                        <option value="First">First Term</option>
+                        <option value="Second">Second Term</option>
+                        <option value="Third">Third Term</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Remark</label>
+                    <textarea rows="4" placeholder="Enter class teacher's remark..."
+                        class="w-full bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-xl px-4 py-3 outline-none focus:border-royal focus:ring-2 focus:ring-royal/20 transition-all resize-none"></textarea>
+                </div>
+
+                <div class="flex gap-3 pt-2">
+                    <button
+                        class="close-modal-btn flex-1 py-3 text-sm font-bold text-slate-500 bg-slate-100 rounded-xl hover:bg-slate-200 transition-colors">Cancel</button>
+                    <button id="saveRemarkBtn"
+                        class="flex-1 py-3 text-sm font-bold text-white bg-royal rounded-xl hover:bg-blue-700 shadow-lg shadow-blue-200 transition-colors">Save
+                        Remark</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ✅ Timetable Section (Class Timetable) -->
+        <div id="timetable-section" class="nav-section hidden">
+            <!-- Header -->
+            <div
+                class="px-6 py-6 pb-2 mb-4 flex justify-between items-center bg-white sticky top-0 z-10 border-b border-slate-50 shadow-sm">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800">JSS 1A Timetable</h2>
+                    <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Weekly Class Schedule
+                    </p>
+                </div>
+                <button
+                    class="w-8 h-8 rounded-full bg-blue-50 text-royal flex items-center justify-center hover:bg-royal hover:text-white transition-colors">
+                    <ion-icon name="print-outline"></ion-icon>
+                </button>
+            </div>
+
+            <!-- Timetable Grid -->
+            <section class="px-6 mb-6">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-50 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[500px]">
+                            <thead>
+                                <tr class="bg-royal text-white text-[10px] uppercase font-bold text-center">
+                                    <th class="p-3 border-r border-blue-700 w-20">Time</th>
+                                    <th class="p-3 w-24 border-r border-blue-700">Mon</th>
+                                    <th class="p-3 w-24 border-r border-blue-700">Tue</th>
+                                    <th class="p-3 w-24 border-r border-blue-700">Wed</th>
+                                    <th class="p-3 w-24 border-r border-blue-700">Thu</th>
+                                    <th class="p-3 w-24">Fri</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-xs text-center">
+                                <!-- Period 1 -->
+                                <tr class="border-b border-slate-50">
+                                    <td class="p-3 font-bold text-slate-500 border-r border-slate-100 bg-slate-50/60">
+                                        08:00<br><span class="text-[8px] font-normal text-slate-400">08:40</span></td>
+                                    <td class="p-2 border-r border-slate-50">
+                                        <div
+                                            class="bg-blue-50 text-royal rounded-lg p-2 font-bold min-h-[52px] flex flex-col items-center justify-center">
+                                            Maths<span class="text-[8px] font-medium opacity-70 mt-1">Mr. John</span>
+                                        </div>
+                                    </td>
+                                    <td class="p-2 border-r border-slate-50">
+                                        <div
+                                            class="bg-green-50 text-green-700 rounded-lg p-2 font-bold min-h-[52px] flex flex-col items-center justify-center">
+                                            English<span class="text-[8px] font-medium opacity-70 mt-1">Mrs. Ada</span>
+                                        </div>
+                                    </td>
+                                    <td class="p-2 border-r border-slate-50">
+                                        <div
+                                            class="bg-purple-50 text-purple-700 rounded-lg p-2 font-bold min-h-[52px] flex flex-col items-center justify-center">
+                                            Physics<span class="text-[8px] font-medium opacity-70 mt-1">Mr. Bello</span>
+                                        </div>
+                                    </td>
+                                    <td class="p-2 border-r border-slate-50">
+                                        <div
+                                            class="bg-orange-50 text-orange-700 rounded-lg p-2 font-bold min-h-[52px] flex flex-col items-center justify-center">
+                                            Civic<span class="text-[8px] font-medium opacity-70 mt-1">Mrs. Grace</span>
+                                        </div>
+                                    </td>
+                                    <td class="p-2">
+                                        <div
+                                            class="bg-blue-50 text-royal rounded-lg p-2 font-bold min-h-[52px] flex flex-col items-center justify-center">
+                                            Maths<span class="text-[8px] font-medium opacity-70 mt-1">Mr. John</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <!-- Period 2 -->
+                                <tr class="border-b border-slate-50">
+                                    <td class="p-3 font-bold text-slate-500 border-r border-slate-100 bg-slate-50/60">
+                                        08:40<br><span class="text-[8px] font-normal text-slate-400">09:20</span></td>
+                                    <td class="p-2 border-r border-slate-50">
+                                        <div
+                                            class="bg-green-50 text-green-700 rounded-lg p-2 font-bold min-h-[52px] flex flex-col items-center justify-center">
+                                            Biology<span class="text-[8px] font-medium opacity-70 mt-1">Mrs. Ada</span>
+                                        </div>
+                                    </td>
+                                    <td class="p-2 border-r border-slate-50">
+                                        <div
+                                            class="bg-blue-50 text-royal rounded-lg p-2 font-bold min-h-[52px] flex flex-col items-center justify-center">
+                                            Maths<span class="text-[8px] font-medium opacity-70 mt-1">Mr. John</span>
+                                        </div>
+                                    </td>
+                                    <td class="p-2 border-r border-slate-50">
+                                        <div
+                                            class="bg-orange-50 text-orange-700 rounded-lg p-2 font-bold min-h-[52px] flex flex-col items-center justify-center">
+                                            History<span class="text-[8px] font-medium opacity-70 mt-1">Mr. Eze</span>
+                                        </div>
+                                    </td>
+                                    <td class="p-2 border-r border-slate-50">
+                                        <div
+                                            class="bg-blue-50 text-royal rounded-lg p-2 font-bold min-h-[52px] flex flex-col items-center justify-center">
+                                            Maths<span class="text-[8px] font-medium opacity-70 mt-1">Mr. John</span>
+                                        </div>
+                                    </td>
+                                    <td class="p-2">
+                                        <div
+                                            class="bg-purple-50 text-purple-700 rounded-lg p-2 font-bold min-h-[52px] flex flex-col items-center justify-center">
+                                            Chemistry<span class="text-[8px] font-medium opacity-70 mt-1">Mr.
+                                                Bello</span></div>
+                                    </td>
+                                </tr>
+                                <!-- Break -->
+                                <tr class="border-b border-slate-50 bg-slate-100/60">
+                                    <td class="p-2 font-bold text-slate-400 border-r border-slate-100 text-[10px]">
+                                        09:20<br>10:00</td>
+                                    <td colspan="5"
+                                        class="p-2 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Short
+                                        Break</td>
+                                </tr>
+                                <!-- Period 3 -->
+                                <tr class="border-b border-slate-50">
+                                    <td class="p-3 font-bold text-slate-500 border-r border-slate-100 bg-slate-50/60">
+                                        10:00<br><span class="text-[8px] font-normal text-slate-400">10:40</span></td>
+                                    <td class="p-2 border-r border-slate-50">
+                                        <div
+                                            class="bg-orange-50 text-orange-700 rounded-lg p-2 font-bold min-h-[52px] flex flex-col items-center justify-center">
+                                            Civic<span class="text-[8px] font-medium opacity-70 mt-1">Mrs. Grace</span>
+                                        </div>
+                                    </td>
+                                    <td class="p-2 border-r border-slate-50">
+                                        <div
+                                            class="bg-purple-50 text-purple-700 rounded-lg p-2 font-bold min-h-[52px] flex flex-col items-center justify-center">
+                                            Chemistry<span class="text-[8px] font-medium opacity-70 mt-1">Mr.
+                                                Bello</span></div>
+                                    </td>
+                                    <td class="p-2 border-r border-slate-50">
+                                        <div
+                                            class="bg-blue-50 text-royal rounded-lg p-2 font-bold min-h-[52px] flex flex-col items-center justify-center">
+                                            Maths<span class="text-[8px] font-medium opacity-70 mt-1">Mr. John</span>
+                                        </div>
+                                    </td>
+                                    <td class="p-2 border-r border-slate-50">
+                                        <div
+                                            class="bg-green-50 text-green-700 rounded-lg p-2 font-bold min-h-[52px] flex flex-col items-center justify-center">
+                                            English<span class="text-[8px] font-medium opacity-70 mt-1">Mrs. Ada</span>
+                                        </div>
+                                    </td>
+                                    <td class="p-2">
+                                        <div
+                                            class="bg-orange-50 text-orange-700 rounded-lg p-2 font-bold min-h-[52px] flex flex-col items-center justify-center">
+                                            History<span class="text-[8px] font-medium opacity-70 mt-1">Mr. Eze</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+
+        <!-- ✅ Low Performance Section -->
+        <div id="performance-section" class="nav-section hidden">
+            <!-- Header -->
+            <div
+                class="px-6 py-6 pb-2 mb-2 flex justify-between items-center bg-white sticky top-0 z-10 border-b border-slate-50 shadow-sm">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                        Attention Required <ion-icon name="warning" class="text-red-500 text-xl"></ion-icon>
+                    </h2>
+                    <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Students below 50%
+                        average</p>
+                </div>
+            </div>
+
+            <!-- List Container -->
+            <section class="px-6 mt-4 mb-6">
+                <div class="space-y-3">
+                    <!-- Student 1 -->
+                    <div
+                        class="bg-white p-4 rounded-2xl shadow-sm border border-red-100 relative overflow-hidden group">
+                        <div class="absolute left-0 top-0 bottom-0 w-1 bg-red-500"></div>
+                        <div class="flex items-center justify-between mb-3 pl-2">
+                            <div class="flex items-center gap-3">
+                                <div
+                                    class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center flex-shrink-0">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                        stroke="#64748b" stroke-width="1.5" stroke-linecap="round"
+                                        stroke-linejoin="round" class="w-5 h-5">
+                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                        <circle cx="12" cy="7" r="4" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-slate-800">Ngozi Okafor</h4>
+                                    <p class="text-[10px] text-slate-400 font-medium tracking-wide">JSS1-002</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-col items-end">
+                                <span
+                                    class="px-2.5 py-1 bg-red-50 text-red-600 text-[10px] font-bold rounded-lg border border-red-100 flex items-center gap-1">
+                                    <ion-icon name="trending-down"></ion-icon> 32%
+                                </span>
+                                <span class="text-[8px] text-slate-400 font-medium mt-1">Average Score</span>
+                            </div>
+                        </div>
+                        <div class="pl-2">
+                            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-3">
+                                <div class="h-full bg-red-500 w-[32%] rounded-full"></div>
+                            </div>
+                            <button
+                                class="w-full py-2 bg-slate-50 text-slate-600 font-bold text-xs rounded-xl border border-slate-100 hover:bg-slate-100 transition-colors flex items-center justify-center gap-1">
+                                View Full Report <ion-icon name="arrow-forward"></ion-icon>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Student 2 -->
+                    <div
+                        class="bg-white p-4 rounded-2xl shadow-sm border border-red-100 relative overflow-hidden group">
+                        <div class="absolute left-0 top-0 bottom-0 w-1 bg-red-500"></div>
+                        <div class="flex items-center justify-between mb-3 pl-2">
+                            <div class="flex items-center gap-3">
+                                <div
+                                    class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center flex-shrink-0">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                        stroke="#64748b" stroke-width="1.5" stroke-linecap="round"
+                                        stroke-linejoin="round" class="w-5 h-5">
+                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                        <circle cx="12" cy="7" r="4" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-slate-800">Samuel Johnson</h4>
+                                    <p class="text-[10px] text-slate-400 font-medium tracking-wide">JSS1-015</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-col items-end">
+                                <span
+                                    class="px-2.5 py-1 bg-red-50 text-red-600 text-[10px] font-bold rounded-lg border border-red-100 flex items-center gap-1">
+                                    <ion-icon name="trending-down"></ion-icon> 45%
+                                </span>
+                                <span class="text-[8px] text-slate-400 font-medium mt-1">Average Score</span>
+                            </div>
+                        </div>
+                        <div class="pl-2">
+                            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-3">
+                                <div class="h-full bg-red-500 w-[45%] rounded-full"></div>
+                            </div>
+                            <button
+                                class="w-full py-2 bg-slate-50 text-slate-600 font-bold text-xs rounded-xl border border-slate-100 hover:bg-slate-100 transition-colors flex items-center justify-center gap-1">
+                                View Full Report <ion-icon name="arrow-forward"></ion-icon>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Student 3 -->
+                    <div
+                        class="bg-white p-4 rounded-2xl shadow-sm border border-red-100 relative overflow-hidden group">
+                        <div class="absolute left-0 top-0 bottom-0 w-1 bg-red-500"></div>
+                        <div class="flex items-center justify-between mb-3 pl-2">
+                            <div class="flex items-center gap-3">
+                                <div
+                                    class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center flex-shrink-0">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                        stroke="#64748b" stroke-width="1.5" stroke-linecap="round"
+                                        stroke-linejoin="round" class="w-5 h-5">
+                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                        <circle cx="12" cy="7" r="4" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-slate-800">Chidi Obi</h4>
+                                    <p class="text-[10px] text-slate-400 font-medium tracking-wide">JSS1-022</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-col items-end">
+                                <span
+                                    class="px-2.5 py-1 bg-red-50 text-red-600 text-[10px] font-bold rounded-lg border border-red-100 flex items-center gap-1">
+                                    <ion-icon name="trending-down"></ion-icon> 48%
+                                </span>
+                                <span class="text-[8px] text-slate-400 font-medium mt-1">Average Score</span>
+                            </div>
+                        </div>
+                        <div class="pl-2">
+                            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-3">
+                                <div class="h-full bg-red-500 w-[48%] rounded-full"></div>
+                            </div>
+                            <button
+                                class="w-full py-2 bg-slate-50 text-slate-600 font-bold text-xs rounded-xl border border-slate-100 hover:bg-slate-100 transition-colors flex items-center justify-center gap-1">
+                                View Full Report <ion-icon name="arrow-forward"></ion-icon>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="h-24"></div> <!-- bottom nav spacing -->
+            </section>
+        </div>
+
+        <!-- 5️⃣ Bottom Navigation (Class Teacher) -->
+        <nav
+            class="fixed bottom-0 left-1/2 transform -translate-x-1/2 w-full max-w-[420px] bg-white border-t border-slate-100 rounded-t-3xl shadow-[0_-5px_20px_rgba(0,0,0,0.03)] px-6 py-3 z-50">
+            <ul class="flex justify-between items-center">
+                <!-- Home (Active) -->
+                <li>
+                    <a href="#" class="nav-link flex flex-col items-center gap-1 text-royal group"
+                        data-target="home-section">
+                        <div class="relative pointer-events-none">
+                            <ion-icon name="home"
+                                class="text-xl transition-transform group-hover:-translate-y-1 block"></ion-icon>
+                            <span
+                                class="absolute -bottom-2 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-royal rounded-full indicator"></span>
+                        </div>
+                        <span class="text-[10px] font-bold pointer-events-none">Home</span>
+                    </a>
+                </li>
+                <!-- Class -->
+                <li>
+                    <a href="#"
+                        class="nav-link flex flex-col items-center gap-1 text-slate-400 hover:text-royal transition-colors group"
+                        data-target="class-section">
+                        <div class="relative pointer-events-none">
+                            <ion-icon name="people-outline"
+                                class="text-xl transition-transform group-hover:-translate-y-1 block"></ion-icon>
+                            <span
+                                class="absolute -bottom-2 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-royal rounded-full indicator hidden"></span>
+                        </div>
+                        <span class="text-[10px] font-medium pointer-events-none">Class</span>
+                    </a>
+                </li>
+                <!-- Results -->
+                <li>
+                    <a href="#"
+                        class="nav-link flex flex-col items-center gap-1 text-slate-400 hover:text-royal transition-colors group"
+                        data-target="results-section">
+                        <div class="relative pointer-events-none">
+                            <ion-icon name="ribbon-outline"
+                                class="text-xl transition-transform group-hover:-translate-y-1 block"></ion-icon>
+                            <span
+                                class="absolute -bottom-2 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-royal rounded-full indicator hidden"></span>
+                        </div>
+                        <span class="text-[10px] font-medium pointer-events-none">Results</span>
+                    </a>
+                </li>
+                <!-- Remarks -->
+                <li>
+                    <a href="#"
+                        class="nav-link flex flex-col items-center gap-1 text-slate-400 hover:text-royal transition-colors group"
+                        data-target="remarks-section">
+                        <div class="relative pointer-events-none">
+                            <ion-icon name="chatbubbles-outline"
+                                class="text-xl transition-transform group-hover:-translate-y-1 block"></ion-icon>
+                            <span
+                                class="absolute -bottom-2 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-royal rounded-full indicator hidden"></span>
+                        </div>
+                        <span class="text-[10px] font-medium pointer-events-none">Remarks</span>
+                    </a>
+                </li>
+                <!-- Timetable -->
+                <li>
+                    <a href="#"
+                        class="nav-link flex flex-col items-center gap-1 text-slate-400 hover:text-royal transition-colors group"
+                        data-target="timetable-section">
+                        <div class="relative pointer-events-none">
+                            <ion-icon name="time-outline"
+                                class="text-xl transition-transform group-hover:-translate-y-1 block"></ion-icon>
+                            <span
+                                class="absolute -bottom-2 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-royal rounded-full indicator hidden"></span>
+                        </div>
+                        <span class="text-[10px] font-medium pointer-events-none">Timetable</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- ✅ Class Students Section (Now nested inside main container) -->
+        <div id="class-students-section" class="nav-section hidden">
+            <div class="px-6 py-6 pb-4">
+                <h2 class="text-2xl font-bold text-slate-800">Class Students</h2>
+                <p class="text-sm text-slate-400 mt-1">JSS 1A • 42 students</p>
+            </div>
+            <section class="px-6 mb-6 space-y-3" id="classStudentsList">
+                <!-- Populated by JS -->
+            </section>
+        </div>
+
+        <!-- ✅ Student Detail Modal (Slide-up Sheet) -->
+        <div class="student-detail-modal" id="studentDetailModal">
+            <div class="student-detail-sheet">
+                <div class="flex justify-between items-center mb-5">
+                    <h3 class="text-lg font-bold text-slate-800" id="detailStudentName">Student Name</h3>
+                    <button id="closeStudentDetail"
+                        class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 hover:bg-red-50 hover:text-red-500 transition-colors">
+                        <ion-icon name="close"></ion-icon>
+                    </button>
+                </div>
+                <!-- Class & Subjects -->
+                <div class="flex gap-2 mb-5 flex-wrap">
+                    <span class="px-3 py-1 bg-blue-50 text-royal text-xs font-bold rounded-full">JSS 1A</span>
+                    <span
+                        class="px-3 py-1 bg-slate-100 text-slate-600 text-xs font-semibold rounded-full">Mathematics</span>
+                    <span
+                        class="px-3 py-1 bg-slate-100 text-slate-600 text-xs font-semibold rounded-full">Physics</span>
+                    <span
+                        class="px-3 py-1 bg-slate-100 text-slate-600 text-xs font-semibold rounded-full">English</span>
+                </div>
+                <!-- Scores -->
+                <div class="bg-slate-50 rounded-2xl p-4 mb-4">
+                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Subject Scores</h4>
+                    <div class="space-y-2" id="detailScores">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+                <!-- Attendance & Remarks -->
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div class="bg-green-50 rounded-xl p-3">
+                        <p class="text-[10px] font-bold text-green-600 uppercase tracking-wide">Attendance</p>
+                        <p class="text-xl font-bold text-green-700 mt-1" id="detailAttendance">92%</p>
+                    </div>
+                    <div class="bg-blue-50 rounded-xl p-3">
+                        <p class="text-[10px] font-bold text-royal uppercase tracking-wide">Trend</p>
+                        <p class="text-sm font-bold text-royal mt-1" id="detailTrend">↗ Improving</p>
+                    </div>
+                </div>
+                <!-- Remarks -->
+                <div class="bg-white border border-slate-100 rounded-xl p-4">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-1">Class Remark</p>
+                    <p class="text-sm text-slate-600" id="detailRemark">A hardworking student with consistent
+                        improvement.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notification Backdrop -->
+        <div id="notifBackdrop"></div>
+
+        <!-- 🔔 Notification Panel -->
+        <div id="notifPanel">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800">Notifications</h2>
+                    <p class="text-[10px] text-slate-400 font-medium">3 unread</p>
+                </div>
+                <button id="notifClose"
+                    class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-red-50 hover:text-red-500 transition-colors">
+                    <ion-icon name="close"></ion-icon>
+                </button>
+            </div>
+            <div class="flex-1 overflow-y-auto py-3 px-3 space-y-2">
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 relative">
+                    <span class="absolute top-4 right-4 w-2.5 h-2.5 rounded-full bg-yellow-400"></span>
+                    <div class="flex items-start gap-3">
+                        <div
+                            class="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center text-royal flex-shrink-0">
+                            <ion-icon name="people-outline"></ion-icon>
+                        </div>
+                        <div class="flex-1 pr-4">
+                            <p class="text-sm font-bold text-slate-800">Attendance Pending</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Today's attendance not yet submitted.</p>
+                            <p class="text-[10px] text-slate-400 mt-1.5 font-medium">1 hour ago</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 relative">
+                    <span class="absolute top-4 right-4 w-2.5 h-2.5 rounded-full bg-yellow-400"></span>
+                    <div class="flex items-start gap-3">
+                        <div
+                            class="w-9 h-9 rounded-xl bg-red-50 flex items-center justify-center text-red-500 flex-shrink-0">
+                            <ion-icon name="warning-outline"></ion-icon>
+                        </div>
+                        <div class="flex-1 pr-4">
+                            <p class="text-sm font-bold text-slate-800">3 Low Performers</p>
+                            <p class="text-xs text-slate-500 mt-0.5">3 students below 50% need follow-up.</p>
+                            <p class="text-[10px] text-slate-400 mt-1.5 font-medium">3 hours ago</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 relative">
+                    <span class="absolute top-4 right-4 w-2.5 h-2.5 rounded-full bg-yellow-400"></span>
+                    <div class="flex items-start gap-3">
+                        <div
+                            class="w-9 h-9 rounded-xl bg-green-50 flex items-center justify-center text-green-600 flex-shrink-0">
+                            <ion-icon name="checkmark-circle-outline"></ion-icon>
+                        </div>
+                        <div class="flex-1 pr-4">
+                            <p class="text-sm font-bold text-slate-800">Results Approved</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Mathematics results for JSS 1A have been approved.
+                            </p>
+                            <p class="text-[10px] text-slate-400 mt-1.5 font-medium">Yesterday</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="px-4 py-3 border-t border-slate-100">
+                <button
+                    class="w-full py-2.5 text-xs font-bold text-royal bg-blue-50 rounded-xl hover:bg-blue-100 transition-colors">Mark
+                    all as read</button>
+            </div>
+        </div>
+
+        <!-- Global Toast -->
+        <div id="globalToast"
+            class="fixed top-4 left-1/2 transform -translate-x-1/2 bg-green-500 text-white px-5 py-3 rounded-2xl text-sm font-bold shadow-xl flex items-center gap-2 z-[200] opacity-0 pointer-events-none transition-opacity duration-300">
+            <ion-icon name="checkmark-circle"></ion-icon>
+            <span id="globalToastMsg">Done!</span>
+        </div>
+
+    </div> <!-- End Mobile Container -->
+
+    <script src="teacher.js"></script>
+</body>
+
+</html>
